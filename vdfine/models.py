@@ -35,7 +35,7 @@ class Encoder(nn.Module):
         )
 
         self.mean_head = nn.Linear(hidden_dim, a_dim)
-        self.cov_head = nn.Linear(hidden_dim, a_dim*a_dim)
+        self.cov_head = nn.Linear(hidden_dim, a_dim)
 
         self._init_weights()
 
@@ -46,18 +46,11 @@ class Encoder(nn.Module):
                 if m.bias is not None:
                     init.zeros_(m.bias)
 
-    def make_psd(self, P, eps=1e-6):
-        b = P.shape[0]
-        P = 0.5 * (P + P.transpose(-1, -2))
-        P = P + eps * torch.eye(P.size(-1), device=P.device).expand([b, -1, -1])
-        return P
-
     def forward(self, y):
         hidden = self.mlp_layers(y)
         mean = self.mean_head(hidden)
-        cov = self.cov_head(hidden).reshape(-1, self.a_dim, self.a_dim)
-        cov = torch.bmm(cov, cov.transpose(1, 2))
-        cov = self.make_psd(cov)
+        cov = nn.functional.softplus(self.cov_head(hidden)) + self.min_var
+        cov = torch.diag_embed(cov)
         return MultivariateNormal(loc=mean, covariance_matrix=cov)
     
 
@@ -335,7 +328,6 @@ class Dynamics(nn.Module):
         current_q_x: MultivariateNormal,
         current_q_a: MultivariateNormal,
         current_q_a_sample: torch.Tensor,
-        free_nats: float,
     ):
         """
             computes the third term in the ELBO
