@@ -335,7 +335,6 @@ class Dynamics(nn.Module):
         current_q_x: MultivariateNormal,
         current_q_a: MultivariateNormal,
         current_q_a_sample: torch.Tensor,
-        free_nats: float,
     ):
         """
             computes the third term in the ELBO
