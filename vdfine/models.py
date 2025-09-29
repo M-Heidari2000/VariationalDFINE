@@ -139,7 +139,16 @@ class CostModel(nn.Module):
         cost = 0.5 * x @ self.Q @ x.T + 0.5 * u @ self.R @ u.T
         cost = cost.diagonal().unsqueeze(1) + x @ self.q
         return cost
-        
+
+    def expected_cost(self, q_x: MultivariateNormal, u):
+        mu_x = q_x.loc
+        sigma_x = q_x.covariance_matrix
+        cost = 0.5 * torch.einsum("bi,ij,bj->b", mu_x, self.Q, mu_x)
+        cost += 0.5 * torch.einsum("ij,bij->b", self.Q, sigma_x)
+        cost += 0.5 * torch.einsum("bi,ij,bj->b", u, self.R, u)
+        cost += torch.einsum("ij,bi->b", self.q, mu_x)
+        return cost.unsqueeze(1)
+             
 
 class Dynamics(nn.Module):
     

@@ -325,8 +325,7 @@ def train_cost(
         cost_loss = 0.0
 
         for t in range(1, args.chunk_length):
-            current_q_x_sample = q_x[t].rsample()
-            cost_loss += nn.MSELoss()(cost_model(x=current_q_x_sample, u=u[t]), c[t])
+            cost_loss += nn.MSELoss()(cost_model.expected_cost(q_x=q_x[t], u=u[t]), c[t])
 
         cost_loss /= (args.chunk_length - 1)
 
@@ -381,8 +380,7 @@ def train_cost(
             cost_loss = 0.0
 
             for t in range(1, args.chunk_length):
-                current_q_x_sample = q_x[t].rsample()
-                cost_loss += nn.MSELoss()(cost_model(x=current_q_x_sample, u=u[t]), c[t])
+                cost_loss += nn.MSELoss()(cost_model.expected_cost(q_x=q_x[t], u=u[t]), c[t])
 
             cost_loss /= (args.chunk_length - 1)
 
